@@ -4,10 +4,10 @@
 format: kicad-netlist-digest/1
 root: Fugu2.kicad_sch
 pcb: Fugu2.kicad_pcb
-generator_sha256: 2a5f303ee8141824c470b63c9de37d8a8ac4b76018b2ab7f32942ca83c159707
+generator_sha256: 0aa7cffe6908dc3236cfb6eaf51f9d05ad13143562ebc05eef6204b0fe8e8f84
 kicad_cli: 10.0.5
-source: index-tree fb53c569650d224e80b3f44d4eb78311f6ff43ed
-provenance: index-tree fb53c569650d224e80b3f44d4eb78311f6ff43ed
+source: index-tree e5d768b76d97d0c775193f14cb77fb3c7dd0578a
+provenance: index-tree e5d768b76d97d0c775193f14cb77fb3c7dd0578a
 export: valid
 parity: fail(8: duplicate_footprints=4, footprint_symbol_field_mismatch=1, footprint_symbol_mismatch=2, net_conflict=1)
 input ExtPort.kicad_sch: 63bab0a17cb7d5c662266dffe145f7efa98aea418cf3cb0995b4267ea8977850
@@ -20,8 +20,8 @@ input PowerSupply.kicad_sch: 92b443520408cc629d98c251e0a90edbdf9b2ac6748740ec211
 input Sensors.kicad_sch: ced1bb467efb80c3f0b42b13d1d01a68ed78b6ff76d0d7eb75bf8a0cd2a87961
 input uC.kicad_sch: cb6f1d5023ad418e0af392a527e4aa7a71126b14a0f081985c6471feca9faacb
 netlist_sha256: 79827b8a3ed324751ad07e67d8faa577e39a87839f3293f7d7f6da6f8c2aef1e
-body_sha256: 2b990048ee4b689e080ad0b3e77d3ed39a66b3b7eac2b7916c2fd579ca2429d8
-digest_sha256: 620266b1db878218b8c96830c33391365f6ce5d5701ae003030f330f9b9e28cd
+body_sha256: 9cbecf1f095dc35165a8fcf7676893bd606d1d2b18aa8a9f0cf9c8e458e3b9f3
+digest_sha256: 0ab931f2a91ad1ffd6159b833ecd8335136fa506191615b40f3c1935b761d97d
 ```
 
 Conclusions these states permit:
@@ -29,7 +29,7 @@ Conclusions these states permit:
 - export valid: the nets below are KiCad's own connectivity for the hashed inputs.
 - parity fail: the PCB disagrees with this schematic; see Parity findings. Do not assume the PCB matches.
 - provenance index-tree: generated from the committed (staged) tree.
-- Run `kicad_netlist.py check` on this file first: exit 0 means fresh (inputs unchanged), not that the PCB is verified.
+- Run `kicad_netlist.py check` on this file first: exit 0 means the whole file regenerates unchanged, not that the PCB is verified.
 
 ## Parity findings
 
@@ -46,150 +46,152 @@ Conclusions these states permit:
 
 ## Components
 
-components[143]{ref,value,sheet,footprint,dnp}:
-C1,"100nF, 25V",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,yes
-C2,"100nF, X7R, 25V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,no
-C3,"1uF, 10V, X7S",/uC/,Capacitor_SMD:C_0805_2012Metric,no
-C4,"100nF, X7R, 25V",/uC/,Capacitor_SMD:C_0805_2012Metric,no
-C5,"2.2nF, 200V, X7S",/PowerStage/,Capacitor_SMD:C_1206_3216Metric,yes
-C6,"100nF, X7R, 25V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,no
-C7,"100nF, X7R, 25V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,no
-C8,"2.2nF, 200V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,no
-C9,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,no
-C10,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,no
-C11,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,no
-C12,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,no
-C13,"4.7uF, 100V",/PowerSupply/,Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,no
-C14,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,no
-C15,"10nF, 100V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,no
-C16,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,no
-C17,"220nF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0603_1608Metric,no
-C18,"220nF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0603_1608Metric,no
-C19,"10uF, 16V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,no
-C20,"10nF, 100V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,no
-C21,"10uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,no
-C22,"10uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,no
-C26,100nF,/Sensors/,Capacitor_SMD:C_0805_2012Metric,yes
-C27,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,no
-C28,"10uF, 16V",/PowerSupply/,Capacitor_SMD:C_0805_2012Metric,no
-C29,"100nF, 25V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,no
-C30,"1uF, 10V, X7S",/PowerSupply/,Capacitor_SMD:C_0805_2012Metric,no
-C31,"10nF, 100V",/PowerSupply/,Capacitor_SMD:C_0805_2012Metric,no
-C32,100pF,/Sensors/,Capacitor_SMD:C_0805_2012Metric,no
-C33,"1uF, X7R, 25V",/ExtPort/,Capacitor_SMD:C_0805_2012Metric,no
-C34,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,no
-C35,"100nF, X7R, 25V",/ExtPort/,Capacitor_SMD:C_0805_2012Metric,no
-C36,"100nF, 25V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,no
-C37,"100nF, 25V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,no
-D1,MSS1P4-M3/89A,/PowerStage/,Diode_SMD:D_MicroSMP_AK,no
-D2,WS2812B,/uC/,LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm,no
-D3,LESD5D5.0CT1G,/uC/,Diode_SMD:D_SOD-523,no
-D4,LESD5D5.0CT1G,/uC/,Diode_SMD:D_SOD-523,no
-D6,LESD5D5.0CT1G,/Sensors/,Diode_SMD:D_SOD-523,yes
-D7,SS310,/PowerSupply/,Diode_SMD:D_SOD-123,no
-D8,SS310,/GateDrive/,Diode_SMD:D_SOD-123,no
-D9,ST40100C,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_NoHole,yes
-D10,SS310,/GateDrive/,Diode_SMD:D_SOD-123,no
-D11,SS310,/PowerSupply/,Diode_SMD:D_SOD-123,no
-D12,SS310,/PowerSupply/,Diode_SMD:D_SOD-123,no
-D13,SMAJ85A,/PowerSupply/,Diode_SMD:D_SMA,no
-D16,ST15100S,/PowerStage/,open-pe:TO-277B_ThermalVias,no
-D17,MSS1P4-M3/89A,/PowerSupply/,Diode_SMD:D_MicroSMP_AK,no
-D18,62V,/PowerSupply/,Package_TO_SOT_SMD:SOT-23-3,no
-D20,LESD5D5.0CT1G,/ExtPort/,Diode_SMD:D_SOD-523,no
-D21,LESD5D5.0CT1G,/ExtPort/,Diode_SMD:D_SOD-523,no
-DZ1,SM2T3V3A,/PowerSupply/,PCM_Diode_SMD_AKL:D_Powermite_KA,no
-DZ2,BZT52C13-TP,/GateDrive/,Diode_SMD:D_SOD-123,no
-F1,40A,/PowerStage/,open-pe:Fuse_Blade_ATO_directSolderThin,no
-F2,"SMD1206B010TF/60 or 500mA fast, 50A",/PowerSupply/,Fuse:Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder,no
-F3,25A 58V,/PowerStage/,open-pe:Fuse_Blade_Mini_directSolderThin,no
-H1,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965_Pad_TopOnly,yes
-H2,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,yes
-H3,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,yes
-H4,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,yes
-H5,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,yes
-J3,Conn_L_SW,/PowerStage/,open-pe:SolderWire-1x01_D3.5mm,no
-J4,MCU head,/uC/,open-pe:PinHeader_2x07_P2.54mm_Vertical_SMD_Pin1Left,no
-J5,VE.Direct port (JST-PH 4),/ExtPort/,Connector_JST:JST_PH_S4B-PH-K_1x04_P2.00mm_Horizontal,no
-J6,Conn_L_out,/PowerStage/,open-pe:SolderWire-1x01_D3.5mm,no
-J7,3.3V PSU,/PowerSupply/,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,yes
-J9,691256610002,/PowerStage/,open-pe:TerminalBlock_WR-TBL_2566_1x02_P10.16mm,no
-J10,691256610002,/PowerStage/,open-pe:TerminalBlock_WR-TBL_2566_1x02_P10.16mm,no
-L2,10uH,/PowerSupply/,Inductor_SMD:L_0805_2012Metric_Pad1.15x1.40mm_HandSolder,no
-P2,QTGM027,/uC/,open-pe:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,no
-PWRGND1,~,/GateDrive/,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,yes
-Q1,IPA050N10NM5S,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_SmallHole,no
-Q2,IPP022N12NM6,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_NoHole,no
-Q3,IPA050N10NM5S,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_SmallHole,no
-Q4,BSS123,/GateDrive/,Package_TO_SOT_SMD:SOT-23,no
-Q5,"TPH1R306PL,L1Q or NTMFS5C612NLT1G",/PowerStage/,open-pe:Infineon_PG-TDSON-8_FL,no
-Q6,"TPH1R306PL,L1Q or NTMFS5C612NLT1G",/PowerStage/,open-pe:Infineon_PG-TDSON-8_FL,no
-Q7,"TPH1R306PL,L1Q or NTMFS5C612NLT1G",/PowerStage/,open-pe:Infineon_PG-TDSON-8_FL,no
-Q8,GT800N10D3,/PowerSupply/,open-pe:VSON-8_3.3x3.3mm_P0.65mm_NexFET,no
-Q9,BSS123,/PowerSupply/,Package_TO_SOT_SMD:SOT-23,no
-R1,20k,/GateDrive/,Resistor_SMD:R_0805_2012Metric,no
-R2,10k,/uC/,Resistor_SMD:R_0805_2012Metric,no
-R3,10k,/uC/,Resistor_SMD:R_0805_2012Metric,no
-R4,"4.7, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R5,"2.2, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R6,"4.7, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R7,"2.2, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R8,10k,/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R9,10k,/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R10,"4.7, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R11,7.5,/PowerStage/,Resistor_SMD:R_1206_3216Metric,no
-R12,7.5,/PowerStage/,Resistor_SMD:R_1206_3216Metric,yes
-R13,10k,/uC/,Resistor_SMD:R_0805_2012Metric,no
-R14,10k,/uC/,Resistor_SMD:R_0805_2012Metric,no
-R15,10k,/uC/,Resistor_SMD:R_0805_2012Metric,no
-R16,10k,/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R17,200k,/PowerStage/,Resistor_SMD:R_0805_2012Metric,no
-R18,200k,/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R19,22,/GateDrive/,Resistor_SMD:R_0805_2012Metric,no
-R20,7.5k,/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R21,200k,/GateDrive/,Resistor_SMD:R_0805_2012Metric,no
-R22,"47k, 1%",/GateDrive/,Resistor_SMD:R_0805_2012Metric,no
-R23,10k,/GateDrive/,Resistor_SMD:R_0805_2012Metric,no
-R24,1M,/GateDrive/,Resistor_SMD:R_0805_2012Metric,no
-R26,0.0005,/PowerStage/,open-pe:R_2512_6332Metric_Pad2.72x3.40mm_HandSolder,no
-R35,5.1k 1%,/uC/,Resistor_SMD:R_0402_1005Metric,no
-R36,5.1k 1%,/uC/,Resistor_SMD:R_0402_1005Metric,no
-R37,33k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,no
-R38,5.1k 1%,/PowerSupply/,Resistor_SMD:R_0402_1005Metric,no
-R39,1k,/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R40,1k,/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R41,"43k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R42,"226k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R43,200k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,no
-R44,200k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,no
-R45,10k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,no
-R46,10k,/ExtPort/,Resistor_SMD:R_0805_2012Metric,no
-R47,100k,/ExtPort/,Resistor_SMD:R_0805_2012Metric,no
-R48,220,/ExtPort/,Resistor_SMD:R_0805_2012Metric,no
-R49,220,/ExtPort/,Resistor_SMD:R_0805_2012Metric,no
-R50,47k,/ExtPort/,Resistor_SMD:R_0805_2012Metric,no
-R51,1k,/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R52,"470k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-R53,"11k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,no
-SW1,SW_Push,/uC/,Button_Switch_SMD:SW_Push_SPST_NO_Alps_SKRK,no
-TH1,NCP18XH103F03RB,/Sensors/,Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,no
-TP1,RX,/uC/,TestPoint:TestPoint_Pad_D1.5mm,no
-TP2,TX,/uC/,TestPoint:TestPoint_Pad_D1.5mm,no
-TP3,GND,/uC/,TestPoint:TestPoint_Pad_D1.5mm,no
-TPA1,alert,/uC/,TestPoint:TestPoint_Pad_D1.0mm,yes
-TPHO1,~,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,yes
-TPINH1,INH,/GateDrive/,TestPoint:TestPoint_Pad_D1.0mm,yes
-TPINL1,INL,/GateDrive/,TestPoint:TestPoint_Pad_D1.0mm,yes
-TPLO1,TP_PWM_LO,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,yes
-TPSD1,SD,/GateDrive/,TestPoint:TestPoint_Pad_D1.0mm,yes
-U1,UCC21330BQDRQ1,/GateDrive/,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,no
-U2,ESP32-S3-WROOM-1-N4,/uC/,open-pe:ESP32-S3-WROOM-1-noPIN15,no
-U5,AP3012,/PowerSupply/,Package_TO_SOT_SMD:SOT-23-5,no
-U6,AS333,/Sensors/,Package_TO_SOT_SMD:SOT-353_SC-70-5,no
-U7,SN74LVC1G125DBVR,/ExtPort/,Package_TO_SOT_SMD:SOT-23-5,no
-U8,SN74LVC1G17DBVR,/ExtPort/,Package_TO_SOT_SMD:SOT-23-5,no
-bfg1,~,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,yes
-bfs1,~,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,yes
+flags: the schematic's value-less flags (dnp, exclude_from_bom, ...); "-" means none set, not that the part is fitted.
+
+components[143]{ref,value,sheet,footprint,flags}:
+C1,"100nF, 25V",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,dnp|exclude_from_bom
+C2,"100nF, X7R, 25V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,-
+C3,"1uF, 10V, X7S",/uC/,Capacitor_SMD:C_0805_2012Metric,-
+C4,"100nF, X7R, 25V",/uC/,Capacitor_SMD:C_0805_2012Metric,-
+C5,"2.2nF, 200V, X7S",/PowerStage/,Capacitor_SMD:C_1206_3216Metric,dnp|exclude_from_bom
+C6,"100nF, X7R, 25V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,-
+C7,"100nF, X7R, 25V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,-
+C8,"2.2nF, 200V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,-
+C9,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,-
+C10,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,-
+C11,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,-
+C12,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,-
+C13,"4.7uF, 100V",/PowerSupply/,Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,-
+C14,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,-
+C15,"10nF, 100V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,-
+C16,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,-
+C17,"220nF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0603_1608Metric,-
+C18,"220nF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0603_1608Metric,-
+C19,"10uF, 16V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,-
+C20,"10nF, 100V",/GateDrive/,Capacitor_SMD:C_0805_2012Metric,-
+C21,"10uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,-
+C22,"10uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,-
+C26,100nF,/Sensors/,Capacitor_SMD:C_0805_2012Metric,dnp
+C27,"1uF, 100V, X7S",/PowerStage/,Capacitor_SMD:C_0805_2012Metric,-
+C28,"10uF, 16V",/PowerSupply/,Capacitor_SMD:C_0805_2012Metric,-
+C29,"100nF, 25V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,-
+C30,"1uF, 10V, X7S",/PowerSupply/,Capacitor_SMD:C_0805_2012Metric,-
+C31,"10nF, 100V",/PowerSupply/,Capacitor_SMD:C_0805_2012Metric,-
+C32,100pF,/Sensors/,Capacitor_SMD:C_0805_2012Metric,-
+C33,"1uF, X7R, 25V",/ExtPort/,Capacitor_SMD:C_0805_2012Metric,-
+C34,"1000uF, 100V",/PowerStage/,Capacitor_THT:CP_Radial_D18.0mm_P7.50mm,-
+C35,"100nF, X7R, 25V",/ExtPort/,Capacitor_SMD:C_0805_2012Metric,-
+C36,"100nF, 25V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,-
+C37,"100nF, 25V",/Sensors/,Capacitor_SMD:C_0805_2012Metric,-
+D1,MSS1P4-M3/89A,/PowerStage/,Diode_SMD:D_MicroSMP_AK,-
+D2,WS2812B,/uC/,LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm,-
+D3,LESD5D5.0CT1G,/uC/,Diode_SMD:D_SOD-523,-
+D4,LESD5D5.0CT1G,/uC/,Diode_SMD:D_SOD-523,-
+D6,LESD5D5.0CT1G,/Sensors/,Diode_SMD:D_SOD-523,dnp|exclude_from_bom
+D7,SS310,/PowerSupply/,Diode_SMD:D_SOD-123,-
+D8,SS310,/GateDrive/,Diode_SMD:D_SOD-123,-
+D9,ST40100C,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_NoHole,dnp|exclude_from_bom
+D10,SS310,/GateDrive/,Diode_SMD:D_SOD-123,-
+D11,SS310,/PowerSupply/,Diode_SMD:D_SOD-123,-
+D12,SS310,/PowerSupply/,Diode_SMD:D_SOD-123,-
+D13,SMAJ85A,/PowerSupply/,Diode_SMD:D_SMA,-
+D16,ST15100S,/PowerStage/,open-pe:TO-277B_ThermalVias,-
+D17,MSS1P4-M3/89A,/PowerSupply/,Diode_SMD:D_MicroSMP_AK,-
+D18,62V,/PowerSupply/,Package_TO_SOT_SMD:SOT-23-3,-
+D20,LESD5D5.0CT1G,/ExtPort/,Diode_SMD:D_SOD-523,-
+D21,LESD5D5.0CT1G,/ExtPort/,Diode_SMD:D_SOD-523,-
+DZ1,SM2T3V3A,/PowerSupply/,PCM_Diode_SMD_AKL:D_Powermite_KA,-
+DZ2,BZT52C13-TP,/GateDrive/,Diode_SMD:D_SOD-123,-
+F1,40A,/PowerStage/,open-pe:Fuse_Blade_ATO_directSolderThin,-
+F2,"SMD1206B010TF/60 or 500mA fast, 50A",/PowerSupply/,Fuse:Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder,-
+F3,25A 58V,/PowerStage/,open-pe:Fuse_Blade_Mini_directSolderThin,-
+H1,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965_Pad_TopOnly,dnp|exclude_from_bom
+H2,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,dnp|exclude_from_bom
+H3,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,dnp|exclude_from_bom
+H4,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,dnp|exclude_from_bom
+H5,MountingHole,/PowerStage/,MountingHole:MountingHole_3.2mm_M3_DIN965,dnp|exclude_from_bom
+J3,Conn_L_SW,/PowerStage/,open-pe:SolderWire-1x01_D3.5mm,exclude_from_bom
+J4,MCU head,/uC/,open-pe:PinHeader_2x07_P2.54mm_Vertical_SMD_Pin1Left,exclude_from_bom
+J5,VE.Direct port (JST-PH 4),/ExtPort/,Connector_JST:JST_PH_S4B-PH-K_1x04_P2.00mm_Horizontal,-
+J6,Conn_L_out,/PowerStage/,open-pe:SolderWire-1x01_D3.5mm,exclude_from_bom
+J7,3.3V PSU,/PowerSupply/,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,dnp
+J9,691256610002,/PowerStage/,open-pe:TerminalBlock_WR-TBL_2566_1x02_P10.16mm,-
+J10,691256610002,/PowerStage/,open-pe:TerminalBlock_WR-TBL_2566_1x02_P10.16mm,-
+L2,10uH,/PowerSupply/,Inductor_SMD:L_0805_2012Metric_Pad1.15x1.40mm_HandSolder,-
+P2,QTGM027,/uC/,open-pe:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,-
+PWRGND1,~,/GateDrive/,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,dnp|exclude_from_bom
+Q1,IPA050N10NM5S,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_SmallHole,-
+Q2,IPP022N12NM6,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_NoHole,-
+Q3,IPA050N10NM5S,/PowerStage/,open-pe:TO-220-3_Horizontal_BottomHeatsink_SmallHole,-
+Q4,BSS123,/GateDrive/,Package_TO_SOT_SMD:SOT-23,-
+Q5,"TPH1R306PL,L1Q or NTMFS5C612NLT1G",/PowerStage/,open-pe:Infineon_PG-TDSON-8_FL,-
+Q6,"TPH1R306PL,L1Q or NTMFS5C612NLT1G",/PowerStage/,open-pe:Infineon_PG-TDSON-8_FL,-
+Q7,"TPH1R306PL,L1Q or NTMFS5C612NLT1G",/PowerStage/,open-pe:Infineon_PG-TDSON-8_FL,-
+Q8,GT800N10D3,/PowerSupply/,open-pe:VSON-8_3.3x3.3mm_P0.65mm_NexFET,-
+Q9,BSS123,/PowerSupply/,Package_TO_SOT_SMD:SOT-23,-
+R1,20k,/GateDrive/,Resistor_SMD:R_0805_2012Metric,-
+R2,10k,/uC/,Resistor_SMD:R_0805_2012Metric,-
+R3,10k,/uC/,Resistor_SMD:R_0805_2012Metric,-
+R4,"4.7, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R5,"2.2, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R6,"4.7, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R7,"2.2, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R8,10k,/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R9,10k,/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R10,"4.7, 1%",/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R11,7.5,/PowerStage/,Resistor_SMD:R_1206_3216Metric,-
+R12,7.5,/PowerStage/,Resistor_SMD:R_1206_3216Metric,dnp|exclude_from_bom
+R13,10k,/uC/,Resistor_SMD:R_0805_2012Metric,-
+R14,10k,/uC/,Resistor_SMD:R_0805_2012Metric,-
+R15,10k,/uC/,Resistor_SMD:R_0805_2012Metric,-
+R16,10k,/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R17,200k,/PowerStage/,Resistor_SMD:R_0805_2012Metric,-
+R18,200k,/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R19,22,/GateDrive/,Resistor_SMD:R_0805_2012Metric,-
+R20,7.5k,/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R21,200k,/GateDrive/,Resistor_SMD:R_0805_2012Metric,-
+R22,"47k, 1%",/GateDrive/,Resistor_SMD:R_0805_2012Metric,-
+R23,10k,/GateDrive/,Resistor_SMD:R_0805_2012Metric,-
+R24,1M,/GateDrive/,Resistor_SMD:R_0805_2012Metric,-
+R26,0.0005,/PowerStage/,open-pe:R_2512_6332Metric_Pad2.72x3.40mm_HandSolder,-
+R35,5.1k 1%,/uC/,Resistor_SMD:R_0402_1005Metric,-
+R36,5.1k 1%,/uC/,Resistor_SMD:R_0402_1005Metric,-
+R37,33k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,-
+R38,5.1k 1%,/PowerSupply/,Resistor_SMD:R_0402_1005Metric,-
+R39,1k,/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R40,1k,/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R41,"43k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R42,"226k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R43,200k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,-
+R44,200k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,-
+R45,10k,/PowerSupply/,Resistor_SMD:R_0805_2012Metric,-
+R46,10k,/ExtPort/,Resistor_SMD:R_0805_2012Metric,-
+R47,100k,/ExtPort/,Resistor_SMD:R_0805_2012Metric,-
+R48,220,/ExtPort/,Resistor_SMD:R_0805_2012Metric,-
+R49,220,/ExtPort/,Resistor_SMD:R_0805_2012Metric,-
+R50,47k,/ExtPort/,Resistor_SMD:R_0805_2012Metric,-
+R51,1k,/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R52,"470k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+R53,"11k, 1%",/Sensors/,Resistor_SMD:R_0805_2012Metric,-
+SW1,SW_Push,/uC/,Button_Switch_SMD:SW_Push_SPST_NO_Alps_SKRK,-
+TH1,NCP18XH103F03RB,/Sensors/,Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder,-
+TP1,RX,/uC/,TestPoint:TestPoint_Pad_D1.5mm,exclude_from_bom
+TP2,TX,/uC/,TestPoint:TestPoint_Pad_D1.5mm,exclude_from_bom
+TP3,GND,/uC/,TestPoint:TestPoint_Pad_D1.5mm,exclude_from_bom
+TPA1,alert,/uC/,TestPoint:TestPoint_Pad_D1.0mm,dnp|exclude_from_bom
+TPHO1,~,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,dnp|exclude_from_bom
+TPINH1,INH,/GateDrive/,TestPoint:TestPoint_Pad_D1.0mm,dnp|exclude_from_bom
+TPINL1,INL,/GateDrive/,TestPoint:TestPoint_Pad_D1.0mm,dnp|exclude_from_bom
+TPLO1,TP_PWM_LO,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,dnp|exclude_from_bom
+TPSD1,SD,/GateDrive/,TestPoint:TestPoint_Pad_D1.0mm,dnp|exclude_from_bom
+U1,UCC21330BQDRQ1,/GateDrive/,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,-
+U2,ESP32-S3-WROOM-1-N4,/uC/,open-pe:ESP32-S3-WROOM-1-noPIN15,-
+U5,AP3012,/PowerSupply/,Package_TO_SOT_SMD:SOT-23-5,-
+U6,AS333,/Sensors/,Package_TO_SOT_SMD:SOT-353_SC-70-5,-
+U7,SN74LVC1G125DBVR,/ExtPort/,Package_TO_SOT_SMD:SOT-23-5,-
+U8,SN74LVC1G17DBVR,/ExtPort/,Package_TO_SOT_SMD:SOT-23-5,-
+bfg1,~,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,dnp|exclude_from_bom
+bfs1,~,/GateDrive/,TestPoint:TestPoint_Pad_D1.5mm,dnp|exclude_from_bom
 
 ## Nets
 

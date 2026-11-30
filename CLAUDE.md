@@ -11,8 +11,9 @@
   coordinate-based tools mis-name nets.
 - **Run `check` first**:
   `python3 "${KICAD_DESIGN_DIR:-$HOME/.claude/skills/kicad-design}/scripts/kicad_netlist.py" check netlist.md`.
-  0 = fresh, 1 = stale (regenerate or treat as outdated), 2 = unverified. Exit 0 only says the
-  digest matches the inputs; it does not rerun parity.
+  0 = fresh, 1 = stale (regenerate or treat as outdated), 2 = unverified. `check` regenerates the
+  whole digest (incl. a fresh parity run) and compares it byte for byte; exit 0 still only says the
+  digest is current, read `parity` for whether the PCB matches.
 - **Read the header states** before concluding anything: `export` (valid / invalid with
   conflicts), `parity` (pass / fail / unverified / not-run: whether the PCB matches the
   schematic), `provenance` (index tree vs working tree). The digest's "Conclusions these states

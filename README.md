@@ -327,8 +327,8 @@ python3 "$KICAD_DESIGN_DIR/scripts/kicad_netlist.py" check netlist.md
 ```
 
 Exit 0 = fresh, 1 = stale (an input, the generator or the `kicad-cli` version changed), 2 =
-unverified. `check` does not rerun parity; it prints the stored `export`, `parity` and
-`provenance` states. Any change to the generator makes every committed digest stale until the
+unverified. `check` regenerates the whole digest, including a fresh parity run (~4 s), and compares
+it byte for byte; it prints the stored `export`, `parity` and `provenance` states. Any change to the generator makes every committed digest stale until the
 next regeneration. Hook tests: `KICAD_DESIGN_DIR=... .githooks/test-pre-commit.sh` (fake-generator
 scenarios under `/bin/sh` and `/bin/dash`, then the real generator in a throwaway clone; `--fast`
 runs only the fake-generator part).
