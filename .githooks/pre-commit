@@ -4,6 +4,7 @@
 # 1. netlist.md: when a .kicad_sch/.kicad_pcb/.kicad_pro change (including a
 #    deletion) or netlist.md itself is staged, regenerate the connectivity digest
 #    from the STAGED content (the index, not the working tree) and stage it.
+#    refs/netlist-src/<tree> keeps the digested tree reachable for `check`.
 #    Generator: $KICAD_DESIGN_DIR/scripts/kicad_netlist.py, else
 #    ~/.claude/skills/kicad-design/scripts/kicad_netlist.py.
 # 2. Schematics.pdf: when a .kicad_sch is added/modified, re-export the PDF from
@@ -11,19 +12,65 @@
 #
 # Never blocks the commit. On any digest failure it says why and leaves
 # netlist.md untouched and unstaged; the committed stale digest then fails
-# `kicad_netlist.py check`.
+# `kicad_netlist.py check`. Generator and kicad-cli each get
+# $NETLIST_HOOK_TIMEOUT seconds (default 120).
 
 ROOT="$(git rev-parse --show-toplevel)" || exit 0
 cd "$ROOT" || exit 0
+unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
 
 say() { echo "pre-commit: $*" >&2; }
-
-STAGED="$(git diff --cached --no-renames --name-only)"
+GD="$(git rev-parse --absolute-git-dir)" || exit 0
 # Hand-off to post-commit (see there); stale from an aborted commit otherwise.
-SYNC="$(git rev-parse --absolute-git-dir)/netlist-hook-staged"
+SYNC="$GD/netlist-hook-staged"
+# Blobs this hook generated, so an aborted commit's digest is not taken for a hand edit.
+GENS="$GD/netlist-hook-generated"
 rm -f "$SYNC"
+LIMIT="${NETLIST_HOOK_TIMEOUT:-120}"
+
+# limit <marker> cmd...: run cmd with stdin from /dev/null for at most $LIMIT s;
+# on timeout create <marker> and kill cmd and its children. Callers test <marker>
+# before the exit status: a killed child can let cmd finish normally.
+# shellcheck disable=SC2086
+limit() {
+    _lm="$1"; shift
+    "$@" </dev/null &
+    _lp=$!
+    (
+        _i=0
+        while kill -0 "$_lp" 2>/dev/null; do
+            if [ "$_i" -ge "$LIMIT" ]; then
+                : >"$_lm"
+                _k="$(pgrep -P "$_lp")"
+                kill -TERM "$_lp" $_k; sleep 2; kill -KILL "$_lp" $_k; exit 0
+            fi
+            sleep 1; _i=$((_i + 1))
+        done
+    ) >/dev/null 2>&1 &
+    wait "$_lp"
+}
+
+# staged <diff-filter or ""> <pathspec>...: true when a matching path is staged.
+# Tests for output instead of parsing it, so quoted (e.g. non-ASCII) names count.
+staged() {
+    _f="$1"; shift
+    [ -n "$(git diff --cached --no-renames --name-only ${_f:+--diff-filter=$_f} -- "$@")" ]
+}
+
+# save_copy <blob> <label>: keep a copy of a netlist.md blob that is about to be lost.
+save_copy() {
+    [ -n "$1" ] || return 0
+    case "$1" in "$head_blob"|"$new_blob") return 0;; esac
+    [ -f "$GENS" ] && grep -qx "$1" "$GENS" && return 0
+    bak="$GD/netlist.md.replaced-$(date +%Y%m%d-%H%M%S)-$2"
+    git cat-file blob "$1" >"$bak" && say "$2 netlist.md was hand-edited; saved a copy to $bak"
+}
 
 regen_netlist() {
+    if [ -L netlist.md ] || { [ -e netlist.md ] && [ ! -f netlist.md ]; }; then
+        say "netlist.md NOT updated: netlist.md exists and is not a regular file."
+        return 1
+    fi
     gen="${KICAD_DESIGN_DIR:-$HOME/.claude/skills/kicad-design}/scripts/kicad_netlist.py"
     if [ ! -f "$gen" ]; then
         say "netlist.md NOT updated: generator not found at $gen (set KICAD_DESIGN_DIR)."
@@ -34,16 +81,21 @@ regen_netlist() {
         say "netlist.md NOT updated: python3 not found."
         return 1
     fi
-    if ! "$py" "$gen" digest --help 2>&1 | grep -q -e '--index-tree'; then
-        say "netlist.md NOT updated: $gen has no 'digest' subcommand (too old; set KICAD_DESIGN_DIR)."
-        return 1
-    fi
 
     tmp="$(mktemp -d "${TMPDIR:-/tmp}/fugu2-netlist.XXXXXX")" || {
         say "netlist.md NOT updated: mktemp failed."; return 1; }
     trap 'rm -rf "$tmp"' EXIT
-    trap 'exit 1' INT TERM
+    trap 'kill "$_lp" 2>/dev/null; exit 1' INT TERM
 
+    limit "$tmp/timeout" "$py" "$gen" digest --help >"$tmp/help" 2>&1
+    if [ -f "$tmp/timeout" ]; then
+        say "netlist.md NOT updated: '$gen digest --help' timed out after $LIMIT s."
+        return 1
+    fi
+    if ! grep -q -e '--index-tree' "$tmp/help"; then
+        say "netlist.md NOT updated: $gen has no 'digest' subcommand (too old; set KICAD_DESIGN_DIR)."
+        return 1
+    fi
     if ! tree="$(git write-tree 2>"$tmp/err")"; then
         say "netlist.md NOT updated: git write-tree failed: $(cat "$tmp/err")"
         return 1
@@ -53,8 +105,14 @@ regen_netlist() {
         return 1
     fi
     say "regenerating netlist.md from the staged tree $tree ..."
-    if ! "$py" "$gen" digest Fugu2.kicad_sch --pcb Fugu2.kicad_pcb --src "$tmp/src" \
-            --index-tree "$tree" --repo "$ROOT" -o "$tmp/netlist.md" >"$tmp/log" 2>&1; then
+    limit "$tmp/timeout" "$py" "$gen" digest Fugu2.kicad_sch --pcb Fugu2.kicad_pcb \
+        --src "$tmp/src" --index-tree "$tree" --repo "$ROOT" -o "$tmp/netlist.md" >"$tmp/log" 2>&1
+    rc=$?
+    if [ -f "$tmp/timeout" ]; then
+        say "netlist.md NOT updated: digest timed out after $LIMIT s (NETLIST_HOOK_TIMEOUT)."
+        return 1
+    fi
+    if [ $rc -ne 0 ]; then
         say "netlist.md NOT updated: digest failed:"
         sed 's/^/    /' "$tmp/log" >&2
         return 1
@@ -64,42 +122,48 @@ regen_netlist() {
         return 1
     fi
 
-    # Keep a copy of a hand-edited netlist.md (one that is not HEAD's) before replacing it.
-    if [ -f netlist.md ] && ! cmp -s netlist.md "$tmp/netlist.md"; then
-        cur="$(git hash-object netlist.md)"
-        head_blob="$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)"
-        if [ "$cur" != "$head_blob" ]; then
-            bak="$(git rev-parse --absolute-git-dir)/netlist.md.replaced-$(date +%Y%m%d-%H%M%S)"
-            cp netlist.md "$bak" && say "edited netlist.md differed from HEAD; saved a copy to $bak"
-        fi
-    fi
+    # Keep copies of hand edits (working file or staged blob) before replacing them.
+    new_blob="$(git hash-object -w --path=netlist.md "$tmp/netlist.md")" || {
+        say "netlist.md NOT updated: git hash-object failed."; return 1; }
+    head_blob="$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)"
+    idx_blob="$(git rev-parse -q --verify :netlist.md 2>/dev/null)"
+    wt_blob=
+    [ -f netlist.md ] && wt_blob="$(git hash-object -w netlist.md)"
+    save_copy "$wt_blob" worktree
+    [ "$idx_blob" != "$wt_blob" ] && save_copy "$idx_blob" staged
+
     [ -f netlist.md ] && cp -p netlist.md "$tmp/old"
     # Atomic replace: copy next to the target, then rename.
-    if ! cp "$tmp/netlist.md" "netlist.md.tmp.$$" || ! mv -f "netlist.md.tmp.$$" netlist.md; then
+    if [ -L netlist.md ] || { [ -e netlist.md ] && [ ! -f netlist.md ]; } ||
+       ! cp "$tmp/netlist.md" "netlist.md.tmp.$$" || ! mv -f "netlist.md.tmp.$$" netlist.md ||
+       [ -L netlist.md ] || ! cmp -s netlist.md "$tmp/netlist.md"; then
         rm -f "netlist.md.tmp.$$"
         say "netlist.md NOT updated: could not write it."
         return 1
     fi
-    if ! git add -- netlist.md; then
+    if ! git update-index --add -- netlist.md; then
         if [ -f "$tmp/old" ]; then mv -f "$tmp/old" netlist.md; else rm -f netlist.md; fi
-        say "netlist.md NOT updated: git add failed; restored the previous file."
+        say "netlist.md NOT updated: staging failed; restored the previous file."
         return 1
     fi
-    git rev-parse -q --verify :netlist.md >"$SYNC" 2>/dev/null || rm -f "$SYNC"
+    staged_blob="$(git rev-parse -q --verify :netlist.md)"
+    { echo "$staged_blob"; head -n 49 "$GENS" 2>/dev/null; } >"$tmp/gens"
+    mv -f "$tmp/gens" "$GENS"
+    echo "$staged_blob" >"$SYNC"
+    # The digest names $tree, which no commit references; keep it from git gc for `check`.
+    git update-ref "refs/netlist-src/$tree" "$tree" ||
+        say "WARNING: could not create refs/netlist-src/$tree; git gc may prune the tree check needs."
     say "$(sed -n 's/^digest: //p' "$tmp/log")"
     say "netlist.md staged."
     return 0
 }
 
-if printf '%s\n' "$STAGED" | grep -q -E '\.kicad_(sch|pcb|pro)$' ||
-   [ -n "$(git diff --cached --no-renames --name-only --diff-filter=AMT -- netlist.md)" ]; then
+if staged '' '*.kicad_sch' '*.kicad_pcb' '*.kicad_pro' || staged AMT netlist.md; then
     (regen_netlist)
 fi
 
 # Schematics.pdf: only when a schematic is added or modified.
-if ! git diff --cached --name-only --diff-filter=ACM | grep -q '\.kicad_sch$'; then
-    exit 0
-fi
+staged ACM '*.kicad_sch' || exit 0
 
 # Locate kicad-cli (PATH first, then the default macOS app bundle).
 KC="$(command -v kicad-cli 2>/dev/null || true)"
@@ -111,10 +175,19 @@ if [ -z "$KC" ]; then
     exit 0
 fi
 
+ptmp="$(mktemp -d "${TMPDIR:-/tmp}/fugu2-pdf.XXXXXX")" || exit 0
+trap 'rm -rf "$ptmp"' EXIT
+trap 'kill "$_lp" 2>/dev/null; exit 1' INT TERM
 say "regenerating Schematics.pdf from Fugu2.kicad_sch ..."
-if "$KC" sch export pdf Fugu2.kicad_sch -o Schematics.pdf >/dev/null 2>&1; then
+limit "$ptmp/timeout" "$KC" sch export pdf Fugu2.kicad_sch -o "$ptmp/Schematics.pdf" >/dev/null 2>&1
+rc=$?
+if [ -f "$ptmp/timeout" ]; then
+    say "WARNING — schematic PDF export timed out after $LIMIT s; PDF left unchanged."
+elif [ $rc -eq 0 ] && [ -s "$ptmp/Schematics.pdf" ] &&
+        cp "$ptmp/Schematics.pdf" "Schematics.pdf.tmp.$$" && mv -f "Schematics.pdf.tmp.$$" Schematics.pdf; then
     say "Schematics.pdf refreshed (left UNSTAGED — run 'git add Schematics.pdf' to include it)."
 else
+    rm -f "Schematics.pdf.tmp.$$"
     say "WARNING — schematic PDF export failed; PDF left unchanged."
 fi
 

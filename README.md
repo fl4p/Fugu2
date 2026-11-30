@@ -299,10 +299,23 @@ git config core.hooksPath .githooks
 (including a deletion) or `netlist.md` itself is staged, the hook exports the staged content (the
 index, not the working tree) to a temp dir, runs `kicad_netlist.py digest` on it (KiCad's own
 netlist export plus a schematic-parity DRC against `Fugu2.kicad_pcb`), writes `netlist.md` and
-stages it. A hand-edited `netlist.md` is replaced; a copy is kept in `.git/netlist.md.replaced-*`.
-If anything fails (generator or `kicad-cli` missing, a sheet missing, an unreadable input) the hook
-prints why, leaves `netlist.md` untouched and unstaged, and lets the commit through; the committed
-digest is then stale and `check` says so.
+stages it. A hand-edited `netlist.md` (working file or staged blob) is replaced; a copy is kept in
+`.git/netlist.md.replaced-*`. If anything fails (generator or `kicad-cli` missing, a sheet missing,
+an unreadable input, `netlist.md` being a directory or symlink, the generator running longer than
+`NETLIST_HOOK_TIMEOUT` seconds, default 120) the hook prints why, leaves `netlist.md` untouched and
+unstaged, and lets the commit through; the committed digest is then stale and `check` says so.
+A path-limited commit (`git commit <paths>`) runs the hook on a temporary index; the post-commit
+hook then points the real index at the committed digest, unless it holds a separately staged
+`netlist.md`, which it leaves alone. The digest records the staged tree it was generated from
+(before `netlist.md` itself was staged), which no commit references; the hook keeps it from
+`git gc` with a ref `refs/netlist-src/<tree>`. These refs are local: a clone gets them only with
+`git fetch origin 'refs/netlist-src/*:refs/netlist-src/*'` after they were pushed.
+
+Only `git commit` runs the hook. Commits made without it carry whatever `netlist.md` they had,
+possibly stale: `git commit --no-verify`, `git merge` (including `-X`) when it commits without a
+conflict, `git cherry-pick`, `git revert`, `git rebase` (including `-X` and `--continue`) and
+`git am`. Run `check` on the result; when it says stale, regenerate with a `git commit` that stages
+a `.kicad_*` change or an edited `netlist.md` (the hook replaces the edit).
 
 The generator is `kicad_netlist.py` from the `kicad-design` skill:
 `$KICAD_DESIGN_DIR/scripts/kicad_netlist.py`, else
@@ -316,8 +329,9 @@ python3 "$KICAD_DESIGN_DIR/scripts/kicad_netlist.py" check netlist.md
 Exit 0 = fresh, 1 = stale (an input, the generator or the `kicad-cli` version changed), 2 =
 unverified. `check` does not rerun parity; it prints the stored `export`, `parity` and
 `provenance` states. Any change to the generator makes every committed digest stale until the
-next regeneration. Hook tests: `KICAD_DESIGN_DIR=... .githooks/test-pre-commit.sh` (runs in a
-throwaway clone).
+next regeneration. Hook tests: `KICAD_DESIGN_DIR=... .githooks/test-pre-commit.sh` (fake-generator
+scenarios under `/bin/sh` and `/bin/dash`, then the real generator in a throwaway clone; `--fast`
+runs only the fake-generator part).
 
 **`Schematics.pdf`** is regenerated from the working tree whenever a `.kicad_sch` file is added or
 modified in the commit, and left **unstaged**: stage and commit it yourself

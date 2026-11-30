@@ -1,15 +1,23 @@
 #!/bin/sh
 # A path-limited commit (`git commit <paths>`) runs pre-commit on a temporary
 # index: the netlist.md it staged is committed, but the real index keeps the old
-# blob and would show a staged revert. Point the real index at the committed blob.
-unset GIT_INDEX_FILE
-sync="$(git rev-parse --absolute-git-dir)/netlist-hook-staged"
+# blob and would show a staged revert. Point the real index (GIT_INDEX_FILE as git
+# passes it here, else the default) at the committed blob, but only when it holds
+# the parent's netlist.md or one the hook generated: a separately staged edit stays.
+gd="$(git rev-parse --absolute-git-dir)" || exit 0
+sync="$gd/netlist-hook-staged"
 [ -f "$sync" ] || exit 0
 blob="$(cat "$sync")"
 rm -f "$sync"
 [ -n "$blob" ] || exit 0
 [ "$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)" = "$blob" ] || exit 0
-[ "$(git rev-parse -q --verify :netlist.md 2>/dev/null)" = "$blob" ] && exit 0
+cur="$(git rev-parse -q --verify :netlist.md 2>/dev/null)"
+[ "$cur" = "$blob" ] && exit 0
+if [ "$cur" != "$(git rev-parse -q --verify HEAD^:netlist.md 2>/dev/null)" ] &&
+   ! { [ -n "$cur" ] && grep -qx "$cur" "$gd/netlist-hook-generated" 2>/dev/null; }; then
+    echo "post-commit: the index holds a separately staged netlist.md ($cur); left as is." >&2
+    exit 0
+fi
 git update-index --cacheinfo "100644,$blob,netlist.md" &&
-    echo "post-commit: real index updated to the committed netlist.md." >&2
+    echo "post-commit: index updated to the committed netlist.md." >&2
 exit 0
