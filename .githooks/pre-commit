@@ -1,15 +1,102 @@
 #!/bin/sh
-# Regenerate Schematics.pdf from the KiCad sources whenever a schematic file is
-# part of the commit. Installed via:  git config core.hooksPath .githooks
+# Pre-commit hook. Installed via:  git config core.hooksPath .githooks
 #
-# The refreshed PDF is left UNSTAGED on purpose — you decide when to stage and
-# commit it (`git add Schematics.pdf`). This commit will therefore not contain
-# the matching PDF unless you stage it in a follow-up commit.
+# 1. netlist.md: when a .kicad_sch/.kicad_pcb/.kicad_pro change (including a
+#    deletion) or netlist.md itself is staged, regenerate the connectivity digest
+#    from the STAGED content (the index, not the working tree) and stage it.
+#    Generator: $KICAD_DESIGN_DIR/scripts/kicad_netlist.py, else
+#    ~/.claude/skills/kicad-design/scripts/kicad_netlist.py.
+# 2. Schematics.pdf: when a .kicad_sch is added/modified, re-export the PDF from
+#    the working tree and leave it UNSTAGED (stage it yourself when you want it).
 #
-# Skips silently (does not block the commit) when no schematic is staged or when
-# kicad-cli is unavailable.
+# Never blocks the commit. On any digest failure it says why and leaves
+# netlist.md untouched and unstaged; the committed stale digest then fails
+# `kicad_netlist.py check`.
 
-# Only act if at least one .kicad_sch is staged in this commit.
+ROOT="$(git rev-parse --show-toplevel)" || exit 0
+cd "$ROOT" || exit 0
+
+say() { echo "pre-commit: $*" >&2; }
+
+STAGED="$(git diff --cached --no-renames --name-only)"
+# Hand-off to post-commit (see there); stale from an aborted commit otherwise.
+SYNC="$(git rev-parse --absolute-git-dir)/netlist-hook-staged"
+rm -f "$SYNC"
+
+regen_netlist() {
+    gen="${KICAD_DESIGN_DIR:-$HOME/.claude/skills/kicad-design}/scripts/kicad_netlist.py"
+    if [ ! -f "$gen" ]; then
+        say "netlist.md NOT updated: generator not found at $gen (set KICAD_DESIGN_DIR)."
+        return 1
+    fi
+    py="$(command -v python3 2>/dev/null)"
+    if [ -z "$py" ]; then
+        say "netlist.md NOT updated: python3 not found."
+        return 1
+    fi
+    if ! "$py" "$gen" digest --help 2>&1 | grep -q -e '--index-tree'; then
+        say "netlist.md NOT updated: $gen has no 'digest' subcommand (too old; set KICAD_DESIGN_DIR)."
+        return 1
+    fi
+
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/fugu2-netlist.XXXXXX")" || {
+        say "netlist.md NOT updated: mktemp failed."; return 1; }
+    trap 'rm -rf "$tmp"' EXIT
+    trap 'exit 1' INT TERM
+
+    if ! tree="$(git write-tree 2>"$tmp/err")"; then
+        say "netlist.md NOT updated: git write-tree failed: $(cat "$tmp/err")"
+        return 1
+    fi
+    if ! git checkout-index -a --prefix="$tmp/src/" 2>"$tmp/err"; then
+        say "netlist.md NOT updated: index export failed: $(cat "$tmp/err")"
+        return 1
+    fi
+    say "regenerating netlist.md from the staged tree $tree ..."
+    if ! "$py" "$gen" digest Fugu2.kicad_sch --pcb Fugu2.kicad_pcb --src "$tmp/src" \
+            --index-tree "$tree" --repo "$ROOT" -o "$tmp/netlist.md" >"$tmp/log" 2>&1; then
+        say "netlist.md NOT updated: digest failed:"
+        sed 's/^/    /' "$tmp/log" >&2
+        return 1
+    fi
+    if ! grep -qx "provenance: index-tree $tree" "$tmp/netlist.md"; then
+        say "netlist.md NOT updated: generated digest does not name index tree $tree."
+        return 1
+    fi
+
+    # Keep a copy of a hand-edited netlist.md (one that is not HEAD's) before replacing it.
+    if [ -f netlist.md ] && ! cmp -s netlist.md "$tmp/netlist.md"; then
+        cur="$(git hash-object netlist.md)"
+        head_blob="$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)"
+        if [ "$cur" != "$head_blob" ]; then
+            bak="$(git rev-parse --absolute-git-dir)/netlist.md.replaced-$(date +%Y%m%d-%H%M%S)"
+            cp netlist.md "$bak" && say "edited netlist.md differed from HEAD; saved a copy to $bak"
+        fi
+    fi
+    [ -f netlist.md ] && cp -p netlist.md "$tmp/old"
+    # Atomic replace: copy next to the target, then rename.
+    if ! cp "$tmp/netlist.md" "netlist.md.tmp.$$" || ! mv -f "netlist.md.tmp.$$" netlist.md; then
+        rm -f "netlist.md.tmp.$$"
+        say "netlist.md NOT updated: could not write it."
+        return 1
+    fi
+    if ! git add -- netlist.md; then
+        if [ -f "$tmp/old" ]; then mv -f "$tmp/old" netlist.md; else rm -f netlist.md; fi
+        say "netlist.md NOT updated: git add failed; restored the previous file."
+        return 1
+    fi
+    git rev-parse -q --verify :netlist.md >"$SYNC" 2>/dev/null || rm -f "$SYNC"
+    say "$(sed -n 's/^digest: //p' "$tmp/log")"
+    say "netlist.md staged."
+    return 0
+}
+
+if printf '%s\n' "$STAGED" | grep -q -E '\.kicad_(sch|pcb|pro)$' ||
+   [ -n "$(git diff --cached --no-renames --name-only --diff-filter=AMT -- netlist.md)" ]; then
+    (regen_netlist)
+fi
+
+# Schematics.pdf: only when a schematic is added or modified.
 if ! git diff --cached --name-only --diff-filter=ACM | grep -q '\.kicad_sch$'; then
     exit 0
 fi
@@ -20,18 +107,15 @@ if [ -z "$KC" ] && [ -x "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
     KC="/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 fi
 if [ -z "$KC" ]; then
-    echo "pre-commit: kicad-cli not found — leaving Schematics.pdf unchanged." >&2
+    say "kicad-cli not found — leaving Schematics.pdf unchanged."
     exit 0
 fi
 
-ROOT="$(git rev-parse --show-toplevel)"
-cd "$ROOT" || exit 0
-
-echo "pre-commit: regenerating Schematics.pdf from Fugu2.kicad_sch ..." >&2
+say "regenerating Schematics.pdf from Fugu2.kicad_sch ..."
 if "$KC" sch export pdf Fugu2.kicad_sch -o Schematics.pdf >/dev/null 2>&1; then
-    echo "pre-commit: Schematics.pdf refreshed (left UNSTAGED — run 'git add Schematics.pdf' to include it)." >&2
+    say "Schematics.pdf refreshed (left UNSTAGED — run 'git add Schematics.pdf' to include it)."
 else
-    echo "pre-commit: WARNING — schematic PDF export failed; PDF left unchanged." >&2
+    say "WARNING — schematic PDF export failed; PDF left unchanged."
 fi
 
 exit 0

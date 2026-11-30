@@ -1,0 +1,15 @@
+#!/bin/sh
+# A path-limited commit (`git commit <paths>`) runs pre-commit on a temporary
+# index: the netlist.md it staged is committed, but the real index keeps the old
+# blob and would show a staged revert. Point the real index at the committed blob.
+unset GIT_INDEX_FILE
+sync="$(git rev-parse --absolute-git-dir)/netlist-hook-staged"
+[ -f "$sync" ] || exit 0
+blob="$(cat "$sync")"
+rm -f "$sync"
+[ -n "$blob" ] || exit 0
+[ "$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)" = "$blob" ] || exit 0
+[ "$(git rev-parse -q --verify :netlist.md 2>/dev/null)" = "$blob" ] && exit 0
+git update-index --cacheinfo "100644,$blob,netlist.md" &&
+    echo "post-commit: real index updated to the committed netlist.md." >&2
+exit 0
