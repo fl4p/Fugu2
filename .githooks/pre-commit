@@ -4,7 +4,7 @@
 # 1. netlist.md: when a .kicad_sch/.kicad_pcb/.kicad_pro change (including a
 #    deletion) or netlist.md itself is staged, regenerate the connectivity digest
 #    from the STAGED content (the index, not the working tree) and stage it.
-#    refs/netlist-src/<tree> keeps the digested tree reachable for `check`.
+#    post-commit creates refs/netlist-src/<tree>, keeping the digested tree for `check`.
 #    Generator: $KICAD_DESIGN_DIR/scripts/kicad_netlist.py, else
 #    ~/.claude/skills/kicad-design/scripts/kicad_netlist.py.
 # 2. Schematics.pdf: when a .kicad_sch is added/modified, re-export the PDF from
@@ -21,16 +21,31 @@ unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PA
 
 say() { echo "pre-commit: $*" >&2; }
 GD="$(git rev-parse --absolute-git-dir)" || exit 0
-# Hand-off to post-commit (see there); stale from an aborted commit otherwise.
+# Backups go to the common git dir, which `git worktree remove` keeps.
+CD="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" || exit 0
+WT=main
+[ "$(cd "$GD" && pwd -P)" = "$CD" ] || WT="$(basename "$GD")"
+# Hand-off to post-commit (see there): staged blob, digested tree, replaced blobs.
+# Stale from an aborted commit otherwise.
 SYNC="$GD/netlist-hook-staged"
 # Blobs this hook generated, so an aborted commit's digest is not taken for a hand edit.
 GENS="$GD/netlist-hook-generated"
 rm -f "$SYNC"
 LIMIT="${NETLIST_HOOK_TIMEOUT:-120}"
+case "$LIMIT" in
+    *[!0-9]*|0*|'') say "NETLIST_HOOK_TIMEOUT='$LIMIT' is not a positive number of seconds; using 120."
+                    LIMIT=120;;
+esac
 
 # limit <marker> cmd...: run cmd with stdin from /dev/null for at most $LIMIT s;
-# on timeout create <marker> and kill cmd and its children. Callers test <marker>
-# before the exit status: a killed child can let cmd finish normally.
+# on timeout create <marker> and kill cmd with all its descendants. Callers test
+# <marker> before the exit status: a killed child can let cmd finish normally.
+tree_pids() {
+    ps -A -o pid= -o ppid= | awk -v r="$1" '
+        { pp[$1] = $2 }
+        END { s[r] = 1; do { n = 0; for (k in pp) if (!(k in s) && (pp[k] in s)) { s[k] = 1; n++ } } while (n)
+              for (k in s) print k }'
+}
 # shellcheck disable=SC2086
 limit() {
     _lm="$1"; shift
@@ -41,8 +56,8 @@ limit() {
         while kill -0 "$_lp" 2>/dev/null; do
             if [ "$_i" -ge "$LIMIT" ]; then
                 : >"$_lm"
-                _k="$(pgrep -P "$_lp")"
-                kill -TERM "$_lp" $_k; sleep 2; kill -KILL "$_lp" $_k; exit 0
+                _k="$(tree_pids "$_lp")"; kill -STOP $_k
+                _k="$(tree_pids "$_lp")"; kill -STOP $_k; kill -TERM $_k; kill -CONT $_k; sleep 2; kill -KILL $_k; exit 0
             fi
             sleep 1; _i=$((_i + 1))
         done
@@ -62,8 +77,9 @@ save_copy() {
     [ -n "$1" ] || return 0
     case "$1" in "$head_blob"|"$new_blob") return 0;; esac
     [ -f "$GENS" ] && grep -qx "$1" "$GENS" && return 0
-    bak="$GD/netlist.md.replaced-$(date +%Y%m%d-%H%M%S)-$2"
-    git cat-file blob "$1" >"$bak" && say "$2 netlist.md was hand-edited; saved a copy to $bak"
+    bak="$CD/netlist.md.replaced-$WT-$(date +%Y%m%d-%H%M%S)-$2"
+    git cat-file blob "$1" >"$bak" && say "$2 netlist.md was hand-edited; saved a copy to $bak" &&
+        echo "$1" >>"$tmp/replaced"
 }
 
 regen_netlist() {
@@ -149,10 +165,7 @@ regen_netlist() {
     staged_blob="$(git rev-parse -q --verify :netlist.md)"
     { echo "$staged_blob"; head -n 49 "$GENS" 2>/dev/null; } >"$tmp/gens"
     mv -f "$tmp/gens" "$GENS"
-    echo "$staged_blob" >"$SYNC"
-    # The digest names $tree, which no commit references; keep it from git gc for `check`.
-    git update-ref "refs/netlist-src/$tree" "$tree" ||
-        say "WARNING: could not create refs/netlist-src/$tree; git gc may prune the tree check needs."
+    { echo "$staged_blob"; echo "$tree"; cat "$tmp/replaced" 2>/dev/null; } >"$SYNC"
     say "$(sed -n 's/^digest: //p' "$tmp/log")"
     say "netlist.md staged."
     return 0

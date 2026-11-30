@@ -1,23 +1,34 @@
 #!/bin/sh
-# A path-limited commit (`git commit <paths>`) runs pre-commit on a temporary
-# index: the netlist.md it staged is committed, but the real index keeps the old
-# blob and would show a staged revert. Point the real index (GIT_INDEX_FILE as git
-# passes it here, else the default) at the committed blob, but only when it holds
-# the parent's netlist.md or one the hook generated: a separately staged edit stays.
+# Hand-off from pre-commit: line 1 the staged netlist.md blob, line 2 the tree
+# it was digested from, then blobs pre-commit backed up and replaced.
+# 1. When the commit holds that blob, create refs/netlist-src/<tree> so git gc
+#    keeps the tree `check` verifies against.
+# 2. A path-limited commit (`git commit <paths>`) runs pre-commit on a temporary
+#    index: the digest is committed, but the real index (GIT_INDEX_FILE as git
+#    passes it here, else the default) keeps the old or hand-edited blob. Point it
+#    at the committed blob when it holds the parent's netlist.md, one the hook
+#    generated or one it backed up; a separately staged edit stays.
 gd="$(git rev-parse --absolute-git-dir)" || exit 0
 sync="$gd/netlist-hook-staged"
 [ -f "$sync" ] || exit 0
-blob="$(cat "$sync")"
+blob="$(sed -n 1p "$sync")"
+tree="$(sed -n 2p "$sync")"
+sed '1,2d' "$sync" >"$sync.replaced"
 rm -f "$sync"
-[ -n "$blob" ] || exit 0
-[ "$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)" = "$blob" ] || exit 0
+known() { [ -n "$1" ] && cat "$sync.replaced" "$gd/netlist-hook-generated" 2>/dev/null | grep -qx "$1"; }
+fin() { rm -f "$sync.replaced"; exit 0; }
+[ -n "$blob" ] || fin
+[ "$(git rev-parse -q --verify HEAD:netlist.md 2>/dev/null)" = "$blob" ] || fin
+if [ -n "$tree" ]; then
+    git update-ref "refs/netlist-src/$tree" "$tree" ||
+        echo "post-commit: WARNING: could not create refs/netlist-src/$tree; git gc may prune it." >&2
+fi
 cur="$(git rev-parse -q --verify :netlist.md 2>/dev/null)"
-[ "$cur" = "$blob" ] && exit 0
-if [ "$cur" != "$(git rev-parse -q --verify HEAD^:netlist.md 2>/dev/null)" ] &&
-   ! { [ -n "$cur" ] && grep -qx "$cur" "$gd/netlist-hook-generated" 2>/dev/null; }; then
+[ "$cur" = "$blob" ] && fin
+if [ "$cur" != "$(git rev-parse -q --verify HEAD^:netlist.md 2>/dev/null)" ] && ! known "$cur"; then
     echo "post-commit: the index holds a separately staged netlist.md ($cur); left as is." >&2
-    exit 0
+    fin
 fi
 git update-index --cacheinfo "100644,$blob,netlist.md" &&
     echo "post-commit: index updated to the committed netlist.md." >&2
-exit 0
+fin

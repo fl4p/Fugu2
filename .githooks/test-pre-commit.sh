@@ -27,6 +27,8 @@ import os, sys, time, pathlib
 a = sys.argv[1:]
 if "--help" in a:
     print("usage: digest ... --index-tree TREE"); sys.exit(0)
+if os.environ.get("FAKE_GEN_SPAWN"):  # a grandchild: sh -> sleep
+    import subprocess; subprocess.Popen(["sh", "-c", "sleep %s; :" % os.environ["FAKE_GEN_SPAWN"]])
 time.sleep(float(os.environ.get("FAKE_GEN_SLEEP", "0")))
 src = pathlib.Path(a[a.index("--src") + 1])
 body = "".join(f"{p.relative_to(src)}: {p.read_text(errors='replace')}"
@@ -123,12 +125,15 @@ fake_suite() {
 
     scen "F7 H6 generator hangs"
     fresh; echo pcb2 >Fugu2.kicad_pcb; git add Fugu2.kicad_pcb; t=$(date +%s)
-    FAKE_GEN_SLEEP=30 NETLIST_HOOK_TIMEOUT=2 fcommit "slow gen"; t=$(( $(date +%s) - t ))
+    FAKE_GEN_SPAWN=41.$$ FAKE_GEN_SLEEP=30 NETLIST_HOOK_TIMEOUT=2 fcommit "slow gen"; t=$(( $(date +%s) - t ))
     [ $FRC -eq 0 ] && ok "commit succeeded" || bad "commit exit $FRC"
     [ $t -lt 15 ] && ok "returned after ${t} s" || bad "commit took ${t} s"
     committed && bad "netlist.md in commit" || ok "netlist.md not in commit"
     [ "$(cat netlist.md)" = OLD ] && ok "netlist.md untouched" || bad "netlist.md changed"
     grep -q 'timed out' "$FK/hook.log" && ok "message printed" || bad "no message"
+    sleep 3  # L5: the whole process tree is gone, not only the direct child
+    ps -A -o pid= -o command= | grep -v grep | grep -q "sleep 41\.$$" &&
+        { bad "generator grandchild still running"; pkill -f "sleep 41\.$$"; } || ok "no generator process left"
 
     scen "F8 H6 kicad-cli PDF export hangs"
     fresh; echo sch2 >Fugu2.kicad_sch; git add Fugu2.kicad_sch; t=$(date +%s)
@@ -159,6 +164,33 @@ fake_suite() {
         ok "digest names the pre-staging tree" || bad "unexpected tree '$tree'"
     git gc -q --prune=now 2>/dev/null
     git cat-file -e "$tree^{tree}" 2>/dev/null && ok "tree $tree kept after gc --prune=now" || bad "tree pruned"
+
+    scen "F11 M1 backup from a linked worktree survives git worktree remove"
+    fresh; git worktree add -q --detach "$FK/wt" HEAD; cd "$FK/wt"
+    echo HANDWT >>netlist.md; echo pcb2 >Fugu2.kicad_pcb; git add Fugu2.kicad_pcb; fcommit "wt"
+    cd "$R"; git worktree remove --force "$FK/wt"
+    backup_has HANDWT && ok "backup kept in the common git dir" || bad "backup lost with the worktree"
+
+    scen "F12 M2 path-limited commit naming a hand-edited netlist.md"
+    fresh; echo HAND >>netlist.md; echo pcb2 >Fugu2.kicad_pcb
+    fcommit "named" Fugu2.kicad_pcb netlist.md
+    git show HEAD:netlist.md | grep -q pcb2 && ok "digest regenerated" || bad "not regenerated"
+    backup_has HAND && ok "hand edit backed up" || bad "hand edit lost"
+    [ -z "$(git status --porcelain -- netlist.md)" ] && ok "netlist.md clean" || bad "status '$(git status --porcelain -- netlist.md)'"
+
+    scen "F13 L4 non-numeric NETLIST_HOOK_TIMEOUT"
+    fresh; echo pcb2 >Fugu2.kicad_pcb; git add Fugu2.kicad_pcb
+    NETLIST_HOOK_TIMEOUT=abc fcommit "bad limit"
+    grep -q 'NETLIST_HOOK_TIMEOUT.*using 120' "$FK/hook.log" && ok "message printed" || bad "no message"
+    git show HEAD:netlist.md | grep -q pcb2 && ok "digest regenerated" || bad "not regenerated"
+
+    scen "F14 L6 aborted commit leaves no tree ref"
+    fresh; echo pcb2 >Fugu2.kicad_pcb; git add Fugu2.kicad_pcb; ABORT_COMMIT=1 fcommit "aborted"
+    [ -z "$(git for-each-ref refs/netlist-src)" ] && ok "no refs/netlist-src" || bad "ref from an aborted commit"
+    fcommit "done"
+    tree="$(git show HEAD:netlist.md | sed -n 's/^provenance: index-tree //p')"
+    [ "$(git for-each-ref --format='%(refname)' refs/netlist-src)" = "refs/netlist-src/$tree" ] &&
+        ok "exactly the committed digest's tree ref" || bad "refs: $(git for-each-ref --format='%(refname)' refs/netlist-src | tr '\n' ' ')"
     cd "$T"
 }
 

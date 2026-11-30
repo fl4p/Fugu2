@@ -300,21 +300,27 @@ git config core.hooksPath .githooks
 index, not the working tree) to a temp dir, runs `kicad_netlist.py digest` on it (KiCad's own
 netlist export plus a schematic-parity DRC against `Fugu2.kicad_pcb`), writes `netlist.md` and
 stages it. A hand-edited `netlist.md` (working file or staged blob) is replaced; a copy is kept in
-`.git/netlist.md.replaced-*`. If anything fails (generator or `kicad-cli` missing, a sheet missing,
+the common git dir as `.git/netlist.md.replaced-<worktree>-<time>-*` (`<worktree>` is `main` or the
+linked worktree's name, so `git worktree remove` does not delete it). If anything fails (generator or `kicad-cli` missing, a sheet missing,
 an unreadable input, `netlist.md` being a directory or symlink, the generator running longer than
-`NETLIST_HOOK_TIMEOUT` seconds, default 120) the hook prints why, leaves `netlist.md` untouched and
+`NETLIST_HOOK_TIMEOUT` seconds, default 120, after which it kills the generator's whole process
+tree) the hook prints why, leaves `netlist.md` untouched and
 unstaged, and lets the commit through; the committed digest is then stale and `check` says so.
 A path-limited commit (`git commit <paths>`) runs the hook on a temporary index; the post-commit
-hook then points the real index at the committed digest, unless it holds a separately staged
-`netlist.md`, which it leaves alone. The digest records the staged tree it was generated from
-(before `netlist.md` itself was staged), which no commit references; the hook keeps it from
-`git gc` with a ref `refs/netlist-src/<tree>`. These refs are local: a clone gets them only with
-`git fetch origin 'refs/netlist-src/*:refs/netlist-src/*'` after they were pushed.
+hook then points the real index at the committed digest when it holds the parent's, a generated
+or a backed-up `netlist.md`; a separately staged edit is left alone. The digest records the staged
+tree it was generated from (before `netlist.md` itself was staged), which no commit references;
+after each commit that includes a regenerated digest, post-commit keeps that tree from `git gc`
+with a ref `refs/netlist-src/<tree>`. A tree ref is cheap (one ref file; the tree shares its blobs
+with the commit). Delete one with `git update-ref -d refs/netlist-src/<tree>`; after the next
+`git gc` a digest naming that tree checks as unverified (exit 2). These refs are local: a clone gets
+them only with `git fetch origin 'refs/netlist-src/*:refs/netlist-src/*'` after they were pushed.
 
 Only `git commit` runs the hook. Commits made without it carry whatever `netlist.md` they had,
 possibly stale: `git commit --no-verify`, `git merge` (including `-X`) when it commits without a
-conflict, `git cherry-pick`, `git revert`, `git rebase` (including `-X` and `--continue`) and
-`git am`. Run `check` on the result; when it says stale, regenerate with a `git commit` that stages
+conflict, `git cherry-pick` and `git revert` when they apply cleanly, `git rebase` (including `-X`
+and `--continue`) and `git am`. After a conflict, `git commit`, `git merge --continue` and
+`git cherry-pick --continue` / `git revert --continue` do run it. Run `check` on the result; when it says stale, regenerate with a `git commit` that stages
 a `.kicad_*` change or an edited `netlist.md` (the hook replaces the edit).
 
 The generator is `kicad_netlist.py` from the `kicad-design` skill:
