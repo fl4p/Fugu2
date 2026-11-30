@@ -4,10 +4,10 @@
 format: kicad-netlist-digest/1
 root: Fugu2.kicad_sch
 pcb: Fugu2.kicad_pcb
-generator_sha256: 4a04814d9938ada4d1a7e7e70dd5872a38fa33c737e9cabfa77858c999386694
+generator_sha256: 211162e6898571426efd50a1947edf370d89b27571198f8a58136b803f631271
 kicad_cli: 10.0.5
-source: index-tree daf01644f001f1051f6fd5bc4eeb2dda2515e914
-provenance: index-tree daf01644f001f1051f6fd5bc4eeb2dda2515e914
+source: index-tree 4c868be822ce3ad02553c23991735023ce644731
+provenance: index-tree 4c868be822ce3ad02553c23991735023ce644731
 export: valid
 parity: fail(8: duplicate_footprints=4, footprint_symbol_field_mismatch=1, footprint_symbol_mismatch=2, net_conflict=1) (ignored: footprint_filters_mismatch, footprint_type_mismatch)
 copper: fail(shorts=34, unconnected=38)
@@ -22,7 +22,7 @@ input Sensors.kicad_sch: ced1bb467efb80c3f0b42b13d1d01a68ed78b6ff76d0d7eb75bf8a0
 input uC.kicad_sch: cb6f1d5023ad418e0af392a527e4aa7a71126b14a0f081985c6471feca9faacb
 netlist_sha256: 79827b8a3ed324751ad07e67d8faa577e39a87839f3293f7d7f6da6f8c2aef1e
 body_sha256: 9cbecf1f095dc35165a8fcf7676893bd606d1d2b18aa8a9f0cf9c8e458e3b9f3
-digest_sha256: 3c37014c00ee5e7b617fda331e7b7b016ff9dd5cfbb4f72b3904714bc2d216de
+digest_sha256: 5e8275dfa308a06663380b82305050b1b7c6295b3e7de6197760527c85e7a50b
 ```
 
 Conclusions these states permit:

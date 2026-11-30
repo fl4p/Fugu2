@@ -18,9 +18,14 @@
   conflicts), `parity` (pass / fail / unverified / not-run: whether the PCB matches the
   schematic), `provenance` (index tree vs working tree). The digest's "Conclusions these states
   permit" list says what each state allows.
-- **HEAD is not the boards in the field.** fry, flat and flu were built from older revisions
-  (tags `12vPSUoff-ina226-to220` = 5a4b582, `pcbway-order-2024-10` = 238b094; which one per
-  device is not yet recorded), so HEAD's `netlist.md` does not describe them. Per-device
-  revision records are coming in dcdc-tools' `board_as_built` format; until then the revision
-  of a given device is unknown.
+- **`check` reads the working tree** by default: uncommitted edits to a schematic or the PCB make
+  it report stale (it notes when HEAD's versions still match). For the committed state:
+  `git archive HEAD | tar -x -C DIR`, then `check netlist.md --src DIR`.
+- **HEAD is not the boards in the field.** Per-device records live in dcdc-tools
+  (`~/dev/pv/ee/dcdc-tools/boards/<device>.yaml`, `board_as_built` format; flu in
+  `loss/examples/flu.yaml`). fry, flat and flu are tag `12vPSUoff-ina226-to220` (5a4b582, three
+  back-flow FETs; inferred from the FET count). Their digests are
+  `~/dev/pv/ee/dcdc-tools/boards/<device>.netlist.md`, built from that commit with
+  `digest Fugu2.kicad_sch --pcb Fugu2.kicad_pcb --as-built <device>.yaml` (paths relative to the
+  recorded tree); `check <device>.netlist.md` rebuilds from the commit.
 - Hook details and how to regenerate: README.md, "Development".
