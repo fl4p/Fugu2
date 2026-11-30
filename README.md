@@ -289,17 +289,40 @@ fet to avoid channel break-down if needed.
 
 # Development
 
-`Schematics.pdf` is regenerated on commit whenever a `.kicad_sch` file is staged, via
-a tracked git hook in `.githooks/`. The refreshed PDF is left **unstaged** — stage and
-commit it yourself (`git add Schematics.pdf`) when you want it in history. After a fresh
-clone, activate the hook once:
+A tracked pre-commit hook in `.githooks/` does two things. Activate it once after a fresh clone:
 
 ```
 git config core.hooksPath .githooks
 ```
 
-The hook needs `kicad-cli` on the `PATH` (or the default macOS KiCad app bundle). If
-`kicad-cli` is unavailable it is skipped and the commit proceeds unchanged.
+**`netlist.md`** (connectivity digest). When a `.kicad_sch`, `.kicad_pcb` or `.kicad_pro` change
+(including a deletion) or `netlist.md` itself is staged, the hook exports the staged content (the
+index, not the working tree) to a temp dir, runs `kicad_netlist.py digest` on it (KiCad's own
+netlist export plus a schematic-parity DRC against `Fugu2.kicad_pcb`), writes `netlist.md` and
+stages it. A hand-edited `netlist.md` is replaced; a copy is kept in `.git/netlist.md.replaced-*`.
+If anything fails (generator or `kicad-cli` missing, a sheet missing, an unreadable input) the hook
+prints why, leaves `netlist.md` untouched and unstaged, and lets the commit through; the committed
+digest is then stale and `check` says so.
+
+The generator is `kicad_netlist.py` from the `kicad-design` skill:
+`$KICAD_DESIGN_DIR/scripts/kicad_netlist.py`, else
+`~/.claude/skills/kicad-design/scripts/kicad_netlist.py`. A generator without the `digest`
+subcommand counts as missing. Check that a committed digest still matches the files next to it:
+
+```
+python3 "$KICAD_DESIGN_DIR/scripts/kicad_netlist.py" check netlist.md
+```
+
+Exit 0 = fresh, 1 = stale (an input, the generator or the `kicad-cli` version changed), 2 =
+unverified. `check` does not rerun parity; it prints the stored `export`, `parity` and
+`provenance` states. Any change to the generator makes every committed digest stale until the
+next regeneration. Hook tests: `KICAD_DESIGN_DIR=... .githooks/test-pre-commit.sh` (runs in a
+throwaway clone).
+
+**`Schematics.pdf`** is regenerated from the working tree whenever a `.kicad_sch` file is added or
+modified in the commit, and left **unstaged**: stage and commit it yourself
+(`git add Schematics.pdf`) when you want it in history. It needs `kicad-cli` on the `PATH` (or the
+default macOS KiCad app bundle); without it the step is skipped.
 
 # Further Reads
 
